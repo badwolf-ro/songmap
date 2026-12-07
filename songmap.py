@@ -38,7 +38,6 @@ warnings.filterwarnings("ignore", category=FutureWarning)
 warnings.filterwarnings("ignore", category=DeprecationWarning)
 
 FFMPEG = shutil.which("ffmpeg") or "ffmpeg"
-DEVICE = "cuda"
 HOP = 0.005          # envelope hop (s)
 FRAME_TOL = 1 / 12   # 2 frames at 24 fps: the tolerance everything is judged by
 AGREE = 0.05         # WhisperX and MMS within this -> trusted as is
@@ -48,6 +47,36 @@ GAP_FRAC = float(os.environ.get("SM_GAP_FRAC", 0.9))     # how far up the rise c
 GAP_DEPTH = float(os.environ.get("SM_GAP_DEPTH", 12))
 GAP_FLOOR = float(os.environ.get("SM_GAP_FLOOR", -42))
 MMS_STRONG = 0.2     # above this MMS alone is trusted (96-99 % within 2 frames on Sore Losers)
+
+if os.name == "nt":
+    # Windows without Developer Mode can't make symlinks, and huggingface_hub then copies files
+    # into its cache instead. But it marks a cache folder "symlinks work" before its test has
+    # finished, and it downloads in 8 threads: a second thread tries a real symlink and dies with
+    # WinError 1314. Letting one probe finish before the next starts avoids that.
+    import threading
+    os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")   # copying is fine; the warning is noise
+    from huggingface_hub import file_download as _hf_download
+    _hf_probe, _hf_probe_lock = _hf_download.are_symlinks_supported, threading.Lock()
+
+    def _probe_one_at_a_time(cache_dir=None):
+        with _hf_probe_lock:
+            return _hf_probe(cache_dir)
+
+    _hf_download.are_symlinks_supported = _probe_one_at_a_time
+
+_DEVICE = None
+
+
+def device() -> str:
+    """'cuda' when an NVIDIA GPU is usable, else 'cpu' (much slower). CUDA_VISIBLE_DEVICES=-1
+    forces the CPU."""
+    global _DEVICE
+    if _DEVICE is None:
+        import torch
+        _DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
+        if _DEVICE == "cpu":
+            print("songmap: no CUDA GPU - running on the CPU, which is much slower", file=sys.stderr, flush=True)
+    return _DEVICE
 
 
 # ------------------------------------------------------------------ small helpers
@@ -80,11 +109,11 @@ def free():
 
 
 def jload(p):
-    return json.loads(Path(p).read_text())
+    return json.loads(Path(p).read_text(encoding="utf-8"))
 
 
 def jsave(p, obj):
-    Path(p).write_text(json.dumps(obj, indent=1, ensure_ascii=False))
+    Path(p).write_text(json.dumps(obj, indent=1, ensure_ascii=False), encoding="utf-8")
 
 
 def r3(x):
@@ -116,7 +145,7 @@ def parse_lyrics(path):
     `[Chorus]` sets the section; `# ...` is a comment; `id | TEXT` gives a line its own id;
     words in (parentheses) are ad-libs and are not timed."""
     lines, section, n = [], None, 0
-    for raw in Path(path).read_text().splitlines():
+    for raw in Path(path).read_text(encoding="utf-8").splitlines():
         s = raw.strip()
         if not s or s.startswith("#"):
             continue
@@ -169,11 +198,12 @@ def stage_audio(song, run, vocals=None):
                         str(voc)], check=True)
         jsave(a / "stem_offset.json", {"offset_s": r3(off), "match": round(conf, 3), "source": str(vocals)})
         return mix, voc
-    if not shutil.which("stemsep"):
+    stemsep = shutil.which("stemsep")      # the full path: on Windows that is stemsep.cmd
+    if not stemsep:
         die("stemsep is not on PATH: install it, or pass --vocals STEM")
     say("audio: separating the vocal (stemsep music -s 2 -q best)")
     sep = a / "sep"
-    subprocess.run(["stemsep", "music", str(mix), "-s", "2", "-q", "best", "-o", str(sep)], check=True)
+    subprocess.run([stemsep, "music", str(mix), "-s", "2", "-q", "best", "-o", str(sep)], check=True)
     found = sorted(sep.rglob("vocals.wav")) or sorted(p for p in sep.rglob("*.wav") if "voc" in p.name.lower())
     if not found:
         die(f"stemsep wrote no vocal stem in {sep}")
@@ -190,7 +220,7 @@ def stage_beats(mix, run):
     say("beats: beat_this")
     sr = 22050
     y = load(mix, sr)
-    beats, downs = Audio2Beats(checkpoint_path="final0", device=DEVICE, dbn=False)(y, sr)
+    beats, downs = Audio2Beats(checkpoint_path="final0", device=device(), dbn=False)(y, sr)
     beats, downs = np.asarray(beats, float), np.asarray(downs, float)
     free()
     res = {"beats": [r3(b) for b in beats], "downbeats": [r3(d) for d in downs], "duration": r3(len(y) / sr)}
@@ -210,7 +240,7 @@ def stage_beats(mix, run):
     res["bars"] = [{"n": i + 1, "t": r3(d), "mix_db": rms[i]} for i, d in enumerate(downs)]
     jsave(out, res)
     (run / "beats.txt").write_text("".join(
-        f"{b:.3f}\t{b:.3f}\t{'D' if any(abs(b - d) < 1e-3 for d in downs) else 'b'}\n" for b in beats))
+        f"{b:.3f}\t{b:.3f}\t{'D' if any(abs(b - d) < 1e-3 for d in downs) else 'b'}\n" for b in beats), encoding="utf-8")
     return res
 
 
@@ -225,15 +255,15 @@ def stage_asr(voc, run, lang, context):
         logging.getLogger(n).setLevel(logging.WARNING)
     say("asr: WhisperX large-v3 on the vocal stem")
     audio = load(voc, 16000)
-    model = whisperx.load_model("large-v3", DEVICE, compute_type="float16", language=lang,
+    model = whisperx.load_model("large-v3", device(), compute_type="float16" if device() == "cuda" else "int8", language=lang,
                                 asr_options={"initial_prompt": context} if context else None)
     res = model.transcribe(audio, batch_size=16)
     del model
     free()
     lang = res["language"]
     say("asr: aligning words (wav2vec2)")
-    am, meta = whisperx.load_align_model(language_code=lang, device=DEVICE)
-    al = whisperx.align(res["segments"], am, meta, audio, DEVICE, return_char_alignments=False)
+    am, meta = whisperx.load_align_model(language_code=lang, device=device())
+    al = whisperx.align(res["segments"], am, meta, audio, device(), return_char_alignments=False)
     del am
     free()
     words = [{"word": w["word"], "start": r3(w["start"]), "end": r3(w["end"]), "score": r3(w.get("score"))}
@@ -257,14 +287,14 @@ def stage_mms(voc, run, lines):
     say("mms: forced alignment of the lyric sheet")
     sr = bundle.sample_rate
     wav = torch.from_numpy(load(voc, sr))
-    model = bundle.get_model(with_star=True).to(DEVICE).eval()
+    model = bundle.get_model(with_star=True).to(device()).eval()
     # emissions in 30 s chunks with 2 s context either side (memory stays flat on long songs)
     chunk, pad = 30 * sr, 2 * sr
     ems = []
     with torch.inference_mode():
         for s in range(0, len(wav), chunk):
             a, b = max(0, s - pad), min(len(wav), s + chunk + pad)
-            em, _ = model(wav[a:b].unsqueeze(0).to(DEVICE))
+            em, _ = model(wav[a:b].unsqueeze(0).to(device()))
             em = em[0].cpu()
             fps = em.shape[0] / ((b - a) / sr)
             lo = int(round((s - a) / sr * fps))
@@ -286,7 +316,7 @@ def stage_mms(voc, run, lines):
         owner.append(None)
     with torch.inference_mode():
         try:     # CTC forced alignment on the GPU: seconds, not minutes on a busy CPU
-            spans = aligner(em.to(DEVICE), tok(seq))
+            spans = aligner(em.to(device()), tok(seq))
         except RuntimeError:
             spans = aligner(em, tok(seq))
     res = {}
@@ -724,7 +754,7 @@ def write_outputs(run, song, max_checks=80):
     jsave(run / "song.json", song)
     jsave(run / "words.json", {l["id"]: [w["start"] for w in l["words"]] for l in song["lines"]})
     (run / "words.txt").write_text("".join(
-        f"{w['start']:.3f}\t{w['end']:.3f}\t{w['word']}\n" for l in song["lines"] for w in l["words"]))
+        f"{w['start']:.3f}\t{w['end']:.3f}\t{w['word']}\n" for l in song["lines"] for w in l["words"]), encoding="utf-8")
     flagged = [(l, k, w) for l in song["lines"] for k, w in enumerate(l["words"]) if needs_look(w)]
     flagged.sort(key=lambda x: (-severity(x[2]), x[2]["start"]))
     chk = run / "check"
@@ -771,7 +801,7 @@ def write_outputs(run, song, max_checks=80):
                "Look at both pictures.", "", "| line | other take | word | offset | expected |", "|---|---|---|---|---|"]
         for r in song["repeats"]:
             md.append(f"| {r['a']} | {r['b']} | {r['word']} | {r['offset']} | {r['expected']} |")
-    (run / "report.md").write_text("\n".join(md) + "\n")
+    (run / "report.md").write_text("\n".join(md) + "\n", encoding="utf-8")
 
 
 def build_song(run):
@@ -913,7 +943,7 @@ def cmd_cuts(a):
     D = set(beats.get("downbeats", []))
     ts = list(a.times)
     if a.file:
-        ts += [float(x.split()[0]) for x in Path(a.file).read_text().split("\n") if x.strip() and not x.startswith("#")]
+        ts += [float(x.split()[0]) for x in Path(a.file).read_text(encoding="utf-8").split("\n") if x.strip() and not x.startswith("#")]
     words = [(l["id"], w) for l in song["lines"] for w in l["words"]]
     bad = 0
     for t in ts:
@@ -1088,7 +1118,7 @@ def cmd_export(a):
         p = run / "words.csv"
     else:
         txt, p = json.dumps({l["id"]: [w["start"] for w in l["words"]] for l in L}, indent=1), run / "words.json"
-    p.write_text(txt)
+    p.write_text(txt, encoding="utf-8")
     print(p)
 
 

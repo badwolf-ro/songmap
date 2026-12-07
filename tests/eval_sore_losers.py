@@ -13,11 +13,11 @@ from pathlib import Path
 if len(sys.argv) != 3:
     sys.exit(__doc__)
 run, LV = Path(sys.argv[1]), Path(sys.argv[2])
-raw = json.load(open(LV / "timing/words.json"))
-fix = json.load(open(LV / "review/timing_fixes.json"))
+raw = json.load(open(LV / "timing/words.json", encoding="utf-8"))
+fix = json.load(open(LV / "review/timing_fixes.json", encoding="utf-8"))
 truth = dict(raw, **fix)
-got = json.load(open(run / "words.json"))
-song = json.load(open(run / "song.json"))
+got = json.load(open(run / "words.json", encoding="utf-8"))
+song = json.load(open(run / "song.json", encoding="utf-8"))
 look = lambda w: w["conf"] != "high" or any(f.startswith(("repeat", "moved", "taken")) for f in w["flags"])  # noqa: E731
 conf = {l["id"]: ["look" if look(w) else "sure" for w in l["words"]] for l in song["lines"]}
 TOL = 1 / 12

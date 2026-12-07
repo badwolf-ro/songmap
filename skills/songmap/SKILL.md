@@ -10,8 +10,9 @@ allowed-tools: Bash(songmap:*)
 behind it: **the lyric sheet is the text and the separated vocal is the clock.** The full method
 and every output file are in the repo's `README.md`; this skill is the order to work in.
 
-If `songmap` isn't on PATH, it's the `songmap` script at the root of this repo (install: `README.md`).
-It needs an NVIDIA GPU. The first run downloads about 5 GB of models.
+If `songmap` isn't on PATH, it's the `songmap` script at the root of this repo (`songmap.cmd` on
+Windows; install: `README.md`). An NVIDIA GPU makes it fast; without one it runs on the CPU, much
+slower. The first run downloads about 5 GB of models.
 
 ## 1. Audio
 

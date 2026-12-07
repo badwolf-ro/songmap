@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # songmap launcher - runs songmap.py in this folder's own venv (built by ./setup.sh).
 S="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
-[ -x "$S/.venv/bin/python" ] || { echo "songmap: no venv yet - run $S/setup.sh" >&2; exit 1; }
+PY="$S/.venv/bin/python"; [ -x "$PY" ] || PY="$S/.venv/Scripts/python.exe"   # Linux/macOS, else Windows (Git Bash)
+[ -x "$PY" ] || { echo "songmap: no venv yet - run $S/setup.sh (Windows: setup.ps1)" >&2; exit 1; }
 export PATH="$HOME/utilities/bin:$PATH"     # optional tools folder (ffmpeg, stemsep) ahead of the system's
 export HF_HUB_DISABLE_TELEMETRY=1 PYTHONWARNINGS="ignore" TRANSFORMERS_VERBOSITY=error
-exec "$S/.venv/bin/python" "$S/songmap.py" "$@"
+export PYTHONUTF8=1
+exec "$PY" "$S/songmap.py" "$@"

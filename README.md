@@ -174,14 +174,40 @@ songmap automates steps 4 and 5. The beat grid (beat_this) was right from the st
 
 ## Install
 
-Needs an NVIDIA GPU (CUDA), [uv](https://docs.astral.sh/uv/) and ffmpeg on PATH.
+Needs [uv](https://docs.astral.sh/uv/) and an ffmpeg built with libsoxr on PATH (`ffmpeg -version`
+lists `--enable-libsoxr`; the usual full builds have it). An NVIDIA GPU makes it fast. Without one
+everything still runs, on the CPU, much slower.
+
+| Platform | Install | Runs on |
+|---|---|---|
+| Linux or WSL2, NVIDIA GPU | `./setup.sh` | GPU (CUDA 12.8) |
+| Windows, NVIDIA GPU | `setup.ps1` in PowerShell, then `songmap.cmd` | GPU (CUDA 12.8) |
+| macOS 14+, Apple Silicon | `./setup.sh` | CPU |
+| Linux or Windows without an NVIDIA GPU | the same scripts install CPU PyTorch | CPU |
+
+Linux, WSL2 or macOS:
 
 ```bash
 git clone https://github.com/badwolf-ro/songmap.git && cd songmap
-./setup.sh                       # uv venv: python 3.12, torch 2.8 cu128, whisperx 3.8.6, beat_this, MMS (torchaudio)
+./setup.sh                       # uv venv: python 3.12, torch 2.8, whisperx 3.8.6, beat_this, MMS (torchaudio)
 ln -s "$PWD/songmap" ~/.local/bin/songmap   # optional: put it on PATH
 ln -s "$PWD/skills/songmap" ~/.claude/skills/songmap   # optional: the Claude Code skill
 ```
+
+Windows (PowerShell):
+
+```powershell
+git clone https://github.com/badwolf-ro/songmap.git; cd songmap
+powershell -ExecutionPolicy Bypass -File .\setup.ps1
+.\songmap.cmd --help                 # add this folder to PATH to run `songmap` from anywhere
+New-Item -ItemType Junction -Path "$env:USERPROFILE\.claude\skills\songmap" -Target "$PWD\skills\songmap"   # optional: the skill
+```
+
+- **Force the CPU** on a machine with a GPU: `TORCH_BACKEND=cpu ./setup.sh` installs CPU PyTorch;
+  `CUDA_VISIBLE_DEVICES=-1` runs an existing install on the CPU.
+- **Git Bash on Windows** (what Claude Code uses there) runs the plain `songmap` script too, once this
+  folder is on PATH: it finds the Windows venv by itself.
+- **macOS** installs from `requirements-macos.lock`. It resolves, but hasn't been tried on a Mac yet.
 
 `skills/songmap/` is a Claude Code skill: it tells an agent when to reach for songmap and the order
 to work in (audio, lyric sheet, map, check the report, cuts, verify the render).
@@ -191,5 +217,7 @@ to work in (audio, lyric sheet, map, check the report, cuts, verify the render).
 - **Models** download on first use: whisper large-v3 2.9 GB, the wav2vec2 aligner, MMS_FA 1.2 GB,
   beat_this. If WhisperX has already run on the machine, most are in the cache.
 - **GPU:** one stage at a time, and it fits in 16 GB next to DaVinci Resolve.
+- **Locks:** `requirements.lock` (Linux), `requirements-windows.lock` and `requirements-macos.lock` hold the
+  same pins for each platform.
 - **Pins:** `requirements.lock` is the frozen set and `requirements.in` the direct pins. Update with
   `LOCK=0 ./setup.sh`, which re-resolves and rewrites the lock.
