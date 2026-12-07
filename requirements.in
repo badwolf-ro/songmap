@@ -1,0 +1,10 @@
+# songmap's direct dependencies. setup.sh installs from requirements.lock (the frozen set).
+# torch/torchaudio 2.8: whisperx 3.8 pins it; torchaudio 2.8 still ships MMS_FA + forced_align.
+torch==2.8.0
+torchaudio==2.8.0
+whisperx==3.8.6
+beat_this==1.1.0
+librosa>=0.11
+soundfile
+matplotlib
+num2words

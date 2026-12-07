@@ -1,0 +1,88 @@
+# Sore Losers on Halloween - lyric sheet with the lyric video's line ids (test fixture)
+[Intro]
+intro | TWO THOUSAND YEARS WRAPPED IN LINEN AND PRIDE
+[Verse 1]
+l1_walking_pavement | WALKING THE PAVEMENT
+o1_with_fen | WITH FEN BY MY SIDE
+o2_remind_me | REMIND ME WHY
+o3_city_tonight | WE'RE IN THE CITY TONIGHT
+o4_darling_relax | DARLING RELAX
+o5_everyone_looks | EVERYONE LOOKS LIKE US
+o6_in_the_light | IN THE LIGHT
+01_just_take_my_clutch | JUST TAKE MY CLUTCH
+02_keep_your_eyes | KEEP YOUR EYES ON THE DOOR
+03_monsters | TONIGHT WE'RE THE MONSTERS
+04_rooting_for | THEY'RE ROOTING FOR
+[Chorus 1]
+we_re | WE'RE
+05_sore_losers | SORE LOSERS
+06_halloween_night | ON HALLOWEEN NIGHT
+07_living_it_up | LIVING IT UP
+08_pub_neon | UNDER PUB NEON LIGHTS
+29a | NO WOODEN STAKES
+30a | NO SILVER
+31a | OR STONE
+32a | TONIGHT IS THE ONLY NIGHT
+33a | WE FEEL AT HOME
+34a | IF WE DON'T GET THE GOLD
+well | WELL
+35a | WE'LL MAKE OUR OWN RULES
+36a | RUNNING THE STREETS
+like | LIKE
+09_glorious_fools | GLORIOUS FOOLS
+[Verse 2]
+l2_took_bar | I TOOK TO THE BAR
+with_some | WITH SOME
+10_whiskey_grace | WHISKEY AND GRACE
+11_mapped_moon | MAPPED OUT THE MOON
+12_glass_face | IN A STRANGER'S GLASS FACE
+13_tipped_fedora | I TIPPED MY FEDORA
+14_tales_nile | SPUN TALES OF THE NILE
+15_dozed_off | DOZED OFF MID SENTENCE
+16_woke_smile | WOKE UP WITH A SMILE
+17_spotlight | THE SPOTLIGHT CAME DOWN
+18_cardboard_display | ON THE CARDBOARD DISPLAY
+19_third_feathers | THIRD PLACE WENT TO FEATHERS
+20_box_took | THE BOX TOOK AWAY
+21_first_paper | AND FIRST WENT TO PAPER
+22_two_centuries | TWO CENTURIES RAW
+23_beaten_trash | BEATEN BY TRASH
+24_unholster_claw | TIME TO UNHOLSTER THE CLAW
+25_two_thousand | TWO THOUSAND YEARS
+26_recycling_bin | BESTED BY A RECYCLING BIN
+27_smile_winner | SMILE FOR THE WINNER BOYS
+28_grab_run | GRAB IT AND RUN
+[Chorus 2]
+we_re_b | WE'RE
+05b | SORE LOSERS
+06b | ON HALLOWEEN NIGHT
+07b | LIVING IT UP
+08b | UNDER PUB NEON LIGHTS
+29_no_wooden_stakes | NO WOODEN STAKES
+30_no_silver | NO SILVER
+31_or_stone | OR STONE
+32_only_night | TONIGHT IS THE ONLY NIGHT
+33_feel_at_home | WE FEEL AT HOME
+34_get_the_gold | IF WE DON'T GET THE GOLD
+well_b | WELL
+35_own_rules | WE'LL MAKE OUR OWN RULES
+36_running_streets | RUNNING THE STREETS
+like_b | LIKE
+09b | GLORIOUS FOOLS
+[Bridge]
+37_spill_drink | SPILL THE DRINK
+38_ruin_seams | RUIN THE SEAMS
+39_puncture_chicken | PUNCTURE THE CHICKEN
+l3_whistling_screams | TO WHISTLING SCREAMS
+l4_cardboard_slashed | CARDBOARD SLASHED ACROSS THE CHEST
+l5_grab_crystal | GRAB THAT CRYSTAL LEAVE THE REST
+43_door_flies | DOOR FLIES OPEN
+44_hit_street | HIT THE STREET
+45_mob_tails | MOB ON OUR TAILS
+46_got_beat | BUT WE GOT THE BEAT
+[Outro]
+47_same_time | SAME TIME NEXT YEAR
+48_obviously | OBVIOUSLY DEAR
+49_did_we_win | DID WE WIN
+50_stole_show | WE STOLE THE SHOW
+51_did_not_win | WE DID NOT WIN
