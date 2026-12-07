@@ -180,7 +180,11 @@ Needs an NVIDIA GPU (CUDA), [uv](https://docs.astral.sh/uv/) and ffmpeg on PATH.
 git clone https://github.com/badwolf-ro/songmap.git && cd songmap
 ./setup.sh                       # uv venv: python 3.12, torch 2.8 cu128, whisperx 3.8.6, beat_this, MMS (torchaudio)
 ln -s "$PWD/songmap" ~/.local/bin/songmap   # optional: put it on PATH
+ln -s "$PWD/skills/songmap" ~/.claude/skills/songmap   # optional: the Claude Code skill
 ```
+
+`skills/songmap/` is a Claude Code skill: it tells an agent when to reach for songmap and the order
+to work in (audio, lyric sheet, map, check the report, cuts, verify the render).
 
 - **Vocal separation** uses the [stemsep](https://github.com/badwolf-ro/stemsep) CLI, which has its
   own venv (torch 2.11, which WhisperX's torch 2.8 can't share). Without stemsep, pass `--vocals`.
